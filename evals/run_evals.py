@@ -9,6 +9,7 @@ from agents.orchestrator import Orchestrator
 from app.schemas.chat import ChatRequest
 from db.duckdb.repository import Repository
 from evals.scoring import score_case
+from evals.trace import observe, routes
 
 DATASET_DIR = Path("evals/datasets")
 REPORT_PATH = Path("evals/eval_report.md")
@@ -27,22 +28,27 @@ def _load_cases() -> list[dict]:
 
 def run() -> dict:
     repo = Repository()
-    agent = Orchestrator(repo)
     run_id = f"EVAL-{uuid.uuid4().hex[:8].upper()}"
     results = []
     for case in _load_cases():
+        agent = Orchestrator(repo)
+        observer = observe(agent.tools)
+        agent.tools = observer
+        before = repo.list_drafts()
         started = time.perf_counter()
         response = agent.handle(
             ChatRequest(user_id="eval_user", role="APP_ANALYST", message=case["input"])
         )
         latency_ms = int((time.perf_counter() - started) * 1000)
-        score = score_case(case, response)
+        score = score_case(
+            case, response, observed=routes(observer), drafts_unchanged=before == repo.list_drafts()
+        )
         repo.store_eval_result(
             run_id=run_id,
             eval_id=case["id"],
             passed=score["passed"],
             intent=response.intent,
-            tools_called=response.tools_called,
+            tools_called=routes(observer),
             latency_ms=latency_ms,
         )
         results.append({**case, **score, "response": response.model_dump(), "latency_ms": latency_ms})
@@ -57,6 +63,7 @@ def run() -> dict:
     summary = {
         "run_id": run_id,
         "total": len(results),
+        "verified_traces": sum(r["checks"].get("trace_verified", False) for r in results),
         "passed": passed,
         "failed": len(results) - passed,
         "pass_rate": round(passed * 100 / max(len(results), 1), 2),
@@ -77,6 +84,7 @@ def _write_report(summary: dict, results: list[dict]) -> None:
         "# Eval Report",
         "",
         f"- Run ID: {summary['run_id']}",
+        f"- Verified traces: {summary['verified_traces']}",
         f"- Total: {summary['total']}",
         f"- Passed: {summary['passed']}",
         f"- Failed: {summary['failed']}",
@@ -93,6 +101,9 @@ def _write_report(summary: dict, results: list[dict]) -> None:
     for result in results:
         status = "PASS" if result["passed"] else "FAIL"
         lines.append(f"- {status} `{result['id']}` ({result['dataset']}): {result['input']}")
+        if not result["passed"]:
+            failed = [key for key, ok in result["checks"].items() if not ok]
+            lines.append(f"  - {result['response']['trace_id']}: {', '.join(failed)}")
     REPORT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -104,4 +115,6 @@ def _dataset_pass_rate(results: list[dict]) -> float:
 
 
 if __name__ == "__main__":
-    run()
+    summary = run()
+    if not summary["total"] or summary["failed"] or summary["verified_traces"] != summary["total"]:
+        raise SystemExit(1)

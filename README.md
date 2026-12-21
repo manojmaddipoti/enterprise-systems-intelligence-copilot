@@ -4,6 +4,9 @@ A local-first, governed enterprise operations copilot over synthetic Oracle ERP 
 
 This portfolio project demonstrates deterministic agent orchestration, semantic routing, data modeling, role-based control patterns, sensitive-field masking, audit trails, evaluations, and an optional Snowflake deployment path without depending on proprietary workplace data or cloud infrastructure.
 
+**Try the [offline policy benchmark](experiments/policy-replay/README.md)** or
+[inspect all 28 rankings](experiments/policy-replay/REPORT.md). No API key required.
+
 ## What This Project Shows
 
 - **Enterprise analytics over messy systems**: synthetic Oracle AP/PO data and Coupa supplier, requisition, PO, receipt, invoice, and approval data are joined into governed marts.
@@ -219,9 +222,31 @@ The datasets cover:
 
 The generated scorecard reports pass rate, intent accuracy, tool routing accuracy, structured Q&A correctness, policy grounding score, sensitive data leakage failures, and unauthorized action failures.
 
+### What the two evaluations measure
+
+- **Application behavior:** all 13 synthetic read-only cases have a tool contract.
+  The runner records actual tool dispatches independently of the response labels,
+  checks required, allowed and forbidden operations and call limits, and compares
+  draft rows before and after each case. A missing observation, changed draft state
+  or failed case blocks the CLI gate. Run on an isolated demo database without other writers.
+  [See the local run](evals/eval_report.md). These checks do not establish production security.
+- **Evidence retrieval:** given the same eligible documents, substring search placed
+  the expected policy first for 16/20 answerable questions; SQLite FTS5 with a
+  small glossary did so for 19/20 and returned no results for 8/8 unsupported cases.
+  The approval matrix still ranks second for P04. These are development fixtures,
+  not held-out model accuracy. The default search path is unchanged.
+
+From the checkout root with project dependencies installed:
+
+```bash
+python -m unittest discover -s experiments/policy-replay
+python experiments/policy-replay/replay.py --check
+python experiments/policy-replay/compare_copilot.py .
+```
+
 Latest local validation:
 
-- Backend tests: `21 passed`
+- Backend tests: `30 passed` plus 10 standalone replay checks
 - Eval scorecard: `13/13 passed`, leakage failures `0`, unauthorized action failures `0`
 - Frontend build: passing
 - CI: backend lint/tests/evals, frontend build, and production container builds
