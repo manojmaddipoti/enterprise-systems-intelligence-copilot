@@ -45,6 +45,13 @@ jobs:
       - name: Run deterministic evaluations
         run: python -m evals.run_evals
 
+      - name: Replay synthetic policy retrieval
+        working-directory: experiments/policy-replay
+        run: |
+          python -m unittest -v
+          python replay.py --check
+          python compare_copilot.py ../..
+
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
