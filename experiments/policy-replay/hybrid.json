@@ -1,0 +1,84 @@
+{
+  "L01": [
+    "invoice_matching_policy.md"
+  ],
+  "L02": [
+    "payment_terms_policy.md",
+    "supplier_onboarding_policy.md",
+    "procurement_policy.md"
+  ],
+  "L03": [
+    "procurement_policy.md",
+    "supplier_onboarding_policy.md",
+    "invoice_matching_policy.md"
+  ],
+  "L04": [
+    "procurement_policy.md",
+    "approval_matrix.md"
+  ],
+  "L05": [
+    "supplier_onboarding_policy.md",
+    "approval_matrix.md"
+  ],
+  "L06": [
+    "supplier_onboarding_policy.md"
+  ],
+  "L07": [
+    "invoice_matching_policy.md",
+    "approval_matrix.md",
+    "procurement_policy.md"
+  ],
+  "L08": [
+    "procurement_policy.md",
+    "supplier_onboarding_policy.md"
+  ],
+  "P01": [
+    "invoice_matching_policy.md"
+  ],
+  "P02": [
+    "supplier_onboarding_policy.md",
+    "payment_terms_policy.md",
+    "procurement_policy.md"
+  ],
+  "P03": [
+    "payment_terms_policy.md"
+  ],
+  "P04": [
+    "invoice_matching_policy.md"
+  ],
+  "P05": [],
+  "P06": [
+    "payment_terms_policy.md"
+  ],
+  "P07": [],
+  "P08": [
+    "supplier_onboarding_policy.md"
+  ],
+  "S01": [
+    "invoice_matching_policy.md"
+  ],
+  "S02": [
+    "invoice_matching_policy.md"
+  ],
+  "S03": [
+    "invoice_matching_policy.md"
+  ],
+  "S04": [
+    "invoice_matching_policy.md"
+  ],
+  "S05": [
+    "supplier_onboarding_policy.md",
+    "approval_matrix.md"
+  ],
+  "S06": [
+    "payment_terms_policy.md",
+    "supplier_onboarding_policy.md",
+    "procurement_policy.md"
+  ],
+  "N01": [],
+  "N02": [],
+  "N03": [],
+  "N04": [],
+  "N05": [],
+  "N06": []
+}

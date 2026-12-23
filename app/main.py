@@ -1,4 +1,5 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
+from app.core.identity import authenticate
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import routes_admin, routes_audit, routes_chat, routes_drafts, routes_health
@@ -23,7 +24,7 @@ app.add_middleware(
 )
 
 app.include_router(routes_health.router)
-app.include_router(routes_chat.router)
-app.include_router(routes_admin.router)
-app.include_router(routes_audit.router)
-app.include_router(routes_drafts.router)
+app.include_router(routes_chat.router, dependencies=[Depends(authenticate)])
+app.include_router(routes_admin.router, dependencies=[Depends(authenticate)])
+app.include_router(routes_audit.router, dependencies=[Depends(authenticate)])
+app.include_router(routes_drafts.router, dependencies=[Depends(authenticate)])

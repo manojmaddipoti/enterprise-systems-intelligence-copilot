@@ -43,7 +43,7 @@ With a trusted local Copilot checkout and its dependencies installed, run from t
 python experiments/policy-replay/compare_copilot.py .
 ```
 
-This checks the five documents byte-for-byte and compares all 28 query rankings against the actual search method on that fixed corpus. It deliberately ignores region and date here: the original method does not take them. This parity test and the scoped report answer different questions.
+This checks the five documents byte-for-byte and compares all 28 frozen hybrid rankings in hybrid.json against the current application method on that fixed corpus. It deliberately ignores region and date here: the original method does not take them. This drift test and the scoped report answer different questions.
 
 ## Next experiment
 

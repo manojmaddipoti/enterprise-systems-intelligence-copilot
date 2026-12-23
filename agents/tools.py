@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from agents.hybrid import search
 from app.core.auth import can_view_sensitive
 from db.duckdb.repository import Repository
 
@@ -59,16 +60,7 @@ class EnterpriseTools:
         return mask_record(invoice, role) if invoice else None
 
     def search_policy_documents(self, query: str) -> list[dict[str, Any]]:
-        terms = {term.lower() for term in query.replace("$", " ").replace(",", " ").split() if len(term) > 2}
-        matches: list[dict[str, Any]] = []
-        for path in sorted(POLICY_DIR.glob("*.md")):
-            text = path.read_text(encoding="utf-8")
-            haystack = text.lower()
-            score = sum(1 for term in terms if term in haystack)
-            if score or "policy" in query.lower():
-                excerpt = " ".join(text.split())[:500]
-                matches.append({"source": path.name, "score": score, "excerpt": excerpt})
-        return sorted(matches, key=lambda item: item["score"], reverse=True)[:3]
+        return search(POLICY_DIR, query)
 
     def create_draft_action(self, user_id: str, title: str, body: str) -> dict[str, Any]:
         return self.repo.create_draft(

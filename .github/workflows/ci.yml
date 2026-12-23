@@ -42,6 +42,7 @@ jobs:
       - name: Run tests
         run: pytest
 
+      - run: python -m evals.field
       - name: Run deterministic evaluations
         run: python -m evals.run_evals
 

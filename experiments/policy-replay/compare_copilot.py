@@ -3,7 +3,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from replay import FILES, ROOT, baseline, corpus, load_cases
+from replay import FILES, ROOT, load_cases
 
 
 def main():
@@ -24,13 +24,14 @@ def main():
     tools.POLICY_DIR = path
     app = tools.EnterpriseTools(repo=object())  # No database needed for this read.
     cases = load_cases()
-    fixed = [d for d in corpus() if d.applies("US", 10)]
+    import json
+    snapshot = json.loads((ROOT / "hybrid.json").read_text())
     for cid, _, _, _, text, _ in cases:
         expected = [hit["source"] for hit in app.search_policy_documents(text)]
-        got = [FILES[key] for key in baseline(fixed, text)]
+        got = snapshot[cid]
         if got != expected:
-            raise SystemExit(f"Baseline differs at {cid}: {got} vs {expected}")
-    print(f"Parity: {len(cases)} queries, five fixed documents. No scope simulation in this check.")
+            raise SystemExit(f"Hybrid ranking differs at {cid}: {got} vs {expected}")
+    print(f"Hybrid snapshot: {len(cases)} queries, five fixed documents. No scope simulation in this check.")
 
 
 if __name__ == "__main__":
