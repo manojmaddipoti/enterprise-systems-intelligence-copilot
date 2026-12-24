@@ -5,30 +5,28 @@ from functools import lru_cache
 
 import numpy as np
 
-STOP = set(
-    [
-        "a",
-        "an",
-        "the",
-        "is",
-        "what",
-        "who",
-        "how",
-        "when",
-        "which",
-        "to",
-        "and",
-        "should",
-        "does",
-        "are",
-        "i",
-        "of",
-        "for",
-        "policy",
-        "synthetic",
-        "this",
-    ]
-)
+STOP = {
+    "a",
+    "an",
+    "the",
+    "is",
+    "what",
+    "who",
+    "how",
+    "when",
+    "which",
+    "to",
+    "and",
+    "should",
+    "does",
+    "are",
+    "i",
+    "of",
+    "for",
+    "policy",
+    "synthetic",
+    "this",
+}
 
 
 def terms(text):
