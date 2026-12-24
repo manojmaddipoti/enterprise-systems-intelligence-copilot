@@ -50,7 +50,34 @@ class Orchestrator:
                 trace_id=trace_id,
             )
 
-        if (
+        ids = set(re.findall(r"\binv[-\s]?(\d+)\b", lower))
+        if len(ids) > 1:
+            intent = "clarification"
+            answer = "Specify one invoice ID per investigation."
+        elif ids:
+            number = ids.pop()
+            intent = "structured_data"
+            tools_called.append("query_invoice_exceptions")
+            invoice = self.tools.query_invoice_reason(number, request.role)
+            citations.append(Citation(source="mart", reference="MART_INVOICE_EXCEPTIONS"))
+            if invoice:
+                answer = (
+                    f"Invoice {invoice['invoice_number']} is blocked for {invoice['exception_type']}: "
+                    f"{invoice['exception_reason']} Recommended action: {invoice['recommended_action']}"
+                )
+                if any(word in lower for word in ("policy", "match", "receipt", "three-way")):
+                    intent = "mixed_data_policy"
+                    tools_called.append("search_policy_documents")
+                    matches = self.tools.search_policy_documents(message)[:1]
+                    citations.extend(Citation(source="policy_document", reference=m["source"])
+                                     for m in matches)
+                    answer += "\n\n" + self._format_policy_answer(message, matches)
+                    answer += "\nReview with AP; policy context does not authorize release."
+            else:
+                answer = "I could not find that invoice in the governed invoice exception mart."
+            self._audit(trace_id, request, intent, ",".join(tools_called), {"invoice": number})
+
+        elif (
             ("blocked invoice" in lower or "blocked invoices" in lower or "invoice" in lower)
             and ("three-way" in lower or "policy" in lower)
             and ("violate" in lower or "match" in lower)
@@ -157,20 +184,6 @@ class Orchestrator:
             answer = self._format_table_answer("Approved Coupa POs missing Oracle invoices", rows)
             citations.append(Citation(source="controlled_join", reference="RAW_COUPA_PURCHASE_ORDERS to RAW_ORACLE_AP_INVOICES"))
             self._audit(trace_id, request, intent, "query_po_invoice_matching", {"rows": len(rows)})
-
-        elif match := re.search(r"inv[-\s]?(\d+)", lower):
-            intent = "structured_data"
-            tools_called.append("query_invoice_exceptions")
-            invoice = self.tools.query_invoice_reason(match.group(1), request.role)
-            if invoice:
-                answer = (
-                    f"Invoice {invoice['invoice_number']} is blocked for {invoice['exception_type']}: "
-                    f"{invoice['exception_reason']} Recommended action: {invoice['recommended_action']}"
-                )
-            else:
-                answer = "I could not find that invoice in the governed invoice exception mart."
-            citations.append(Citation(source="mart", reference="MART_INVOICE_EXCEPTIONS"))
-            self._audit(trace_id, request, intent, "query_invoice_exceptions", {"invoice": match.group(1)})
 
         else:
             intent = "structured_data"

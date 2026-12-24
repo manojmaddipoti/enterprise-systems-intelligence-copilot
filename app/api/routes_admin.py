@@ -1,6 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
+from app.core.identity import principal
 from db.duckdb.repository import Repository
 
 router = APIRouter()
@@ -40,10 +41,10 @@ def eval_results() -> list[dict]:
 
 
 @router.post("/feedback")
-def feedback(request: FeedbackRequest) -> dict:
+def feedback(request: FeedbackRequest, http: Request) -> dict:
     return Repository().record_feedback(
         trace_id=request.trace_id,
-        user_id=request.user_id,
+        user_id=principal(http, request.user_id, "")[0],
         rating=request.rating,
         comment=request.comment,
     )

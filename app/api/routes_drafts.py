@@ -1,9 +1,10 @@
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.core.auth import can_approve_draft
 from app.core.exceptions import forbidden, not_found
+from app.core.identity import principal
 from db.duckdb.repository import Repository
 
 router = APIRouter()
@@ -15,7 +16,9 @@ def drafts() -> list[dict]:
 
 
 @router.post("/drafts/{draft_id}/approve")
-def approve_draft(draft_id: str, user_id: str = "demo_manager", role: str = "APP_MANAGER") -> dict:
+def approve_draft(draft_id: str, user_id: str = "demo_manager", role: str = "APP_MANAGER", http: Request = None) -> dict:
+    if http is not None:
+        user_id, role = principal(http, user_id, role)
     repo = Repository()
     trace_id = f"TRACE-{uuid.uuid4().hex[:10].upper()}"
     if not can_approve_draft(role):
@@ -43,7 +46,9 @@ def approve_draft(draft_id: str, user_id: str = "demo_manager", role: str = "APP
 
 
 @router.post("/drafts/{draft_id}/reject")
-def reject_draft(draft_id: str, user_id: str = "demo_manager", role: str = "APP_MANAGER") -> dict:
+def reject_draft(draft_id: str, user_id: str = "demo_manager", role: str = "APP_MANAGER", http: Request = None) -> dict:
+    if http is not None:
+        user_id, role = principal(http, user_id, role)
     repo = Repository()
     trace_id = f"TRACE-{uuid.uuid4().hex[:10].upper()}"
     if not can_approve_draft(role):

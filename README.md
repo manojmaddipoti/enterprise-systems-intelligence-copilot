@@ -7,6 +7,37 @@ This portfolio project demonstrates deterministic agent orchestration, semantic 
 **Try the [offline policy benchmark](experiments/policy-replay/README.md)** or
 [inspect all 28 rankings](experiments/policy-replay/REPORT.md). No API key required.
 
+## Four-minute demo: should AP remove this hold?
+
+**Pilot scenario, synthetic data.** An AP lead wants fewer manual lookups without giving software payment authority. Use the local setup below and run from the project root:
+
+```sh
+.venv/bin/python -m agents.investigate INV-10492
+.venv/bin/python -m evals.field
+```
+
+1. **0:00** Ask “Which matching policy applies to invoice INV-10492?” A broad supplier summary used to win this route. A single ID now takes priority after security checks; multiple IDs trigger clarification.
+2. **1:00** Read the result: `NO_PO_MATCH`, “Request PO reference or non-PO approval.” Check the source PO and line links even if a PO number is present. The policy excerpt is context, not proof of a specific violation.
+3. **2:00** Try INV-99999999 and show the missing record. Use the trace ID to review the mart lookup. An absent exception does not mean paid. [Reusable read-only skill](.agents/skills/investigate-invoice/SKILL.md).
+4. **3:00** Inspect the [quality, latency and API cost dashboard](evals/FIELD.md). 13/13 new local regression cases checked answers, source order, observed tools and unchanged drafts. These are separate from the original 13 checks. Neither measures live model accuracy. For a pilot, compare resolution time and incorrect releases against manual review before expansion.
+
+```mermaid
+flowchart LR
+  ID[Validated synthetic ID] --> Gate{Local or one validated model call}
+  Gate --> Router[Read-only investigation]
+  Router --> Mart[DuckDB exception mart]
+  Router --> Index[Word overlap and latent policy vectors]
+  Mart --> Review[Evidence for AP review]
+  Index --> Review
+  Router --> Audit[Trace ID]
+```
+
+The index learns small SVD embeddings from policy sentences only. It fuses lexical and vector ranks, requiring word overlap to avoid vector-only guesses. Synonyms with no overlap can still fail. Five documents do not justify a managed vector service. The older substring/FTS study below is historical, not this ranker's accuracy.
+
+**Optional integrations.** Add `--provider claude --model MODEL_ID` or `--provider openai --model MODEL_ID` to the investigation command with ANTHROPIC_API_KEY or OPENAI_API_KEY in your environment. This makes one potentially billable request with a synthetic ID, never the database result. Add `--rates INPUT OUTPUT` in USD per million tokens for a simple estimate (no tier or cache adjustments). A missing, duplicate or changed tool proposal stops execution. Check model tool support or rerun offline. These paths have mocked contract tests, not live benchmark results.
+
+**API access.** Unset COPILOT_IDENTITIES means local role simulation only. For an API-only demo set it server-side to a JSON object mapping usernames to objects with role and a unique random ASCII token (32+ characters). Use Authorization: Bearer with that token on application routes. The server overrides supplied IDs and roles; malformed config fails closed. Health endpoints stay public. The demo UI does not provision tokens. Use loopback; this does not protect direct CLI/database access or replace enterprise SSO, tenant isolation or TLS.
+
 ## What This Project Shows
 
 - **Enterprise analytics over messy systems**: synthetic Oracle AP/PO data and Coupa supplier, requisition, PO, receipt, invoice, and approval data are joined into governed marts.
@@ -179,7 +210,7 @@ For the local demonstration, governance decisions are enforced in backend code, 
 - Draft actions require manager or admin approval.
 - Audit events are written for chat turns, tool calls, denials, drafts, feedback, and evals.
 
-The current user and role are simulated request inputs; there is no identity-provider integration yet. This demonstrates permission behavior, but it should not be treated as production authentication. In a hosted implementation, authenticated identity claims must determine the user and role on the server.
+In default demo mode the user and role are simulated inputs. With COPILOT_IDENTITIES set, server-side bearer credentials bind both fields; there is no identity-provider integration yet. This demonstrates permission behavior, but it should not be treated as production authentication. In a hosted implementation, authenticated identity claims must determine the user and role on the server.
 
 Roles:
 
@@ -271,4 +302,4 @@ This repository uses only synthetic data and generic enterprise system patterns.
 
 ## Status
 
-This is a demo-grade reference implementation intended to show architecture, governance, product thinking, and testability. The default agent is intentionally deterministic: routing is rules-based, policy retrieval uses keyword scoring, and no paid model API is required. Authenticated identity, model-driven structured tool calling, vector retrieval, managed persistence, production telemetry, and a hosted demo remain planned production extensions.
+This is a demo-grade reference implementation intended to show architecture, governance, product thinking, and testability. The default agent is intentionally deterministic: routing is rules-based and the hybrid index runs locally. Enterprise SSO, managed state, production monitoring and hosting remain design work.
