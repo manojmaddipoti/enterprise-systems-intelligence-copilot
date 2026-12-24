@@ -1,4 +1,5 @@
 """Single-read CLI. External providers see only the validated synthetic ID."""
+
 import argparse
 import json
 import os
@@ -11,8 +12,12 @@ from agents.orchestrator import Orchestrator
 from app.schemas.chat import ChatRequest
 
 NAME = "investigate_invoice"
-SCHEMA = {"type": "object", "properties": {"invoice": {"type": "string"}},
-          "required": ["invoice"], "additionalProperties": False}
+SCHEMA = {
+    "type": "object",
+    "properties": {"invoice": {"type": "string"}},
+    "required": ["invoice"],
+    "additionalProperties": False,
+}
 
 
 def proposal(provider, model, invoice):
@@ -20,13 +25,24 @@ def proposal(provider, model, invoice):
     if provider == "claude":
         url = "https://api.anthropic.com/v1/messages"
         headers = {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"}
-        payload = dict(model=model, max_tokens=512, messages=[dict(role="user", content=prompt)],
-                       tools=[dict(name=NAME, description="Read a synthetic AP hold", input_schema=SCHEMA)])
+        payload = {
+            "model": model,
+            "max_tokens": 512,
+            "messages": [{"role": "user", "content": prompt}],
+            "tools": [
+                {"name": NAME, "description": "Read a synthetic AP hold", "input_schema": SCHEMA}
+            ],
+        }
     elif provider == "openai":
         url = "https://api.openai.com/v1/responses"
         headers = {"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]}
-        payload = dict(model=model, max_output_tokens=512, input=prompt, store=False,
-                       tools=[dict(type="function", name=NAME, strict=True, parameters=SCHEMA)])
+        payload = {
+            "model": model,
+            "max_output_tokens": 512,
+            "input": prompt,
+            "store": False,
+            "tools": [{"type": "function", "name": NAME, "strict": True, "parameters": SCHEMA}],
+        }
     else:
         raise ValueError("Unsupported provider")
     response = httpx.post(url, headers=headers, json=payload, timeout=15)
@@ -54,10 +70,17 @@ def investigate(invoice, provider="local", model=None, rates=None):
             raise ValueError("Set --model explicitly")
         usage = proposal(provider, model, invoice)
         cost = sum(t * r for t, r in zip(usage.values(), rates)) / 1e6 if rates else None
-    result = Orchestrator().handle(ChatRequest(
-        message=f"Check {invoice} against three-way matching policy"))
-    return dict(result.model_dump(), provider=provider, model=model, usage=usage,
-                estimated_api_usd=cost, elapsed_ms=round((perf_counter()-started)*1000, 2))
+    result = Orchestrator().handle(
+        ChatRequest(message=f"Check {invoice} against three-way matching policy")
+    )
+    return dict(
+        result.model_dump(),
+        provider=provider,
+        model=model,
+        usage=usage,
+        estimated_api_usd=cost,
+        elapsed_ms=round((perf_counter() - started) * 1000, 2),
+    )
 
 
 if __name__ == "__main__":
@@ -65,5 +88,7 @@ if __name__ == "__main__":
     parser.add_argument("invoice")
     parser.add_argument("--provider", choices=["local", "claude", "openai"], default="local")
     parser.add_argument("--model")
-    parser.add_argument("--rates", type=float, nargs=2, help="USD per million input and output tokens")
+    parser.add_argument(
+        "--rates", type=float, nargs=2, help="USD per million input and output tokens"
+    )
     print(json.dumps(investigate(**vars(parser.parse_args())), indent=2))

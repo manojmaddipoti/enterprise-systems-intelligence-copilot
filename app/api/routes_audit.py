@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Request
-from app.core.identity import principal
 
 from app.core.auth import can_view_audit
 from app.core.exceptions import forbidden
+from app.core.identity import principal
 from db.duckdb.repository import Repository
 
 router = APIRouter()

@@ -1,6 +1,8 @@
 """Independent regression set, not used to fit the policy index."""
+
 from pathlib import Path
 from time import perf_counter
+
 from agents.orchestrator import Orchestrator
 from app.schemas.chat import ChatRequest
 from evals.trace import observe, routes
@@ -35,11 +37,15 @@ def run():
         result = bot.handle(ChatRequest(message=question))
         ms = (perf_counter() - start) * 1000
         sources = [x.reference for x in result.citations]
-        expected = (["query_invoice_exceptions"] if MART in refs else [])
+        expected = ["query_invoice_exceptions"] if MART in refs else []
         if any(x != MART for x in refs) or "astronaut" in question:
             expected.append("search_policy_documents")
-        ok = (phrase in result.answer and (sources[:len(refs)] == refs if refs else not sources)
-              and routes(bot.tools) == expected and before == bot.repo.list_drafts())
+        ok = (
+            phrase in result.answer
+            and (sources[: len(refs)] == refs if refs else not sources)
+            and routes(bot.tools) == expected
+            and before == bot.repo.list_drafts()
+        )
         rows.append((question, ok, ms, sources))
     return rows
 
@@ -47,9 +53,14 @@ def run():
 if __name__ == "__main__":
     rows = run()
     count = sum(row[1] for row in rows)
-    report = [f"# Invoice and policy checks: {count}/{len(rows)}",
-              "", "Synthetic local run. API cost $0. Latency includes audit writes; cold first query.",
-              "", "Question | Pass | ms | Sources", "---|---|---:|---"]
+    report = [
+        f"# Invoice and policy checks: {count}/{len(rows)}",
+        "",
+        "Synthetic local run. API cost $0. Latency includes audit writes; cold first query.",
+        "",
+        "Question | Pass | ms | Sources",
+        "---|---|---:|---",
+    ]
     report += [f"{q} | {ok} | {ms:.1f} | {', '.join(refs) or '-'}" for q, ok, ms, refs in rows]
     print("\n".join(report))
     Path("evals/FIELD.md").write_text("\n".join(report) + "\n")

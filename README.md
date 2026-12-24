@@ -210,7 +210,7 @@ For the local demonstration, governance decisions are enforced in backend code, 
 - Draft actions require manager or admin approval.
 - Audit events are written for chat turns, tool calls, denials, drafts, feedback, and evals.
 
-The current user and role are simulated request inputs; there is no identity-provider integration yet. This demonstrates permission behavior, but it should not be treated as production authentication. In a hosted implementation, authenticated identity claims must determine the user and role on the server.
+In default demo mode the user and role are simulated inputs. With COPILOT_IDENTITIES set, server-side bearer credentials bind both fields; there is no identity-provider integration yet. This demonstrates permission behavior, but it should not be treated as production authentication. In a hosted implementation, authenticated identity claims must determine the user and role on the server.
 
 Roles:
 

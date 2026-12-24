@@ -1,9 +1,9 @@
-from fastapi import FastAPI, Depends
-from app.core.identity import authenticate
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import routes_admin, routes_audit, routes_chat, routes_drafts, routes_health
 from app.core.config import get_settings
+from app.core.identity import authenticate
 from app.core.logging import configure_logging
 
 configure_logging()
